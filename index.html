@@ -260,20 +260,27 @@
     </section>
 
     <!-- ==================== SALES VIEW ==================== -->
-    <section id="view-sales" class="hidden p-4 sm:p-6 pb-24 md:pb-8 space-y-5">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 class="text-xl font-bold text-[#18181b]">Today's Sales</h2>
-          <p class="text-sm text-zinc-500">Append-only order ledger with Retail / Wholesale split and void restore.</p>
+    <section id="view-sales" class="hidden p-3 sm:p-6 pb-24 md:pb-8 space-y-4">
+      <div class="flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 id="salesTitle" class="text-lg sm:text-xl font-bold text-[#18181b] leading-tight">Today's Sales</h2>
+            <p id="salesSubtitle" class="text-xs sm:text-sm text-zinc-500">Daily summary resets automatically each morning; older days stay saved.</p>
+          </div>
+          <button
+            type="button"
+            id="exportCsvBtn"
+            class="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl bg-white border border-zinc-200 hover:border-[#9b2335] text-xs sm:text-sm font-semibold text-[#18181b] transition-colors shrink-0"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-[#9b2335]"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            <span>CSV</span>
+          </button>
         </div>
-        <button
-          type="button"
-          id="exportCsvBtn"
-          class="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-white border border-zinc-200 hover:border-[#9b2335] text-sm font-semibold text-[#18181b] transition-colors"
-        >
-          <i data-lucide="download" class="w-4 h-4 text-[#9b2335]"></i>
-          <span>Export CSV</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="salesFilterToday" class="h-9 px-3.5 rounded-xl text-xs font-bold border transition-colors">Today</button>
+          <button type="button" id="salesFilterAll" class="h-9 px-3.5 rounded-xl text-xs font-bold border transition-colors">All Days</button>
+          <input id="salesDateInput" name="salesDate" type="date" aria-label="Filter sales by date" class="h-9 px-2.5 rounded-xl border border-zinc-300 bg-white text-xs font-mono-num text-[#18181b] focus:outline-none focus:border-[#9b2335]" />
+        </div>
       </div>
 
       <div id="salesSummary" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
@@ -666,6 +673,31 @@
       let pickerGrams = null;
       let pickerQty = 1;
       let toastTimer = null;
+      let salesFilter = 'today'; // 'today' | 'all' | 'YYYY-MM-DD'
+
+      function localDateKey(d = new Date()) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function orderDateKey(o) {
+        if (o && o.dateKey) return o.dateKey;
+        if (o && o.ts) {
+          // Handle en-GB "DD/MM/YYYY, ..." format gracefully
+          const m = String(o.ts).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+          if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+        }
+        return localDateKey();
+      }
+
+      function getFilteredOrders() {
+        const today = localDateKey();
+        if (salesFilter === 'all') return state.orders;
+        const target = salesFilter === 'today' ? today : salesFilter;
+        return state.orders.filter(o => orderDateKey(o) === target);
+      }
 
       function load() {
         try {
@@ -1305,6 +1337,7 @@
         });
         const order = {
           id: 'LL-' + String(state.nextNum++).padStart(4, '0'),
+          dateKey: localDateKey(),
           ts: new Date().toLocaleString('en-GB', { hour12: true }),
           priceMode: state.priceMode,
           buyerName: state.buyerName.trim(),
@@ -1388,7 +1421,27 @@
 
       // ===== SALES LEDGER =====
       function renderSales() {
-        const completed = state.orders.filter(s => s.status === 'Completed');
+        const today = localDateKey();
+        const todayBtn = document.getElementById('salesFilterToday');
+        const allBtn = document.getElementById('salesFilterAll');
+        const dateInp = document.getElementById('salesDateInput');
+        if (todayBtn && allBtn) {
+          const isToday = salesFilter === 'today' || salesFilter === today;
+          const isAll = salesFilter === 'all';
+          todayBtn.className = `h-9 px-3.5 rounded-xl text-xs font-bold border transition-colors ${isToday ? 'bg-[#9b2335] text-white border-[#9b2335]' : 'bg-white text-zinc-600 border-zinc-200'}`;
+          allBtn.className = `h-9 px-3.5 rounded-xl text-xs font-bold border transition-colors ${isAll ? 'bg-[#9b2335] text-white border-[#9b2335]' : 'bg-white text-zinc-600 border-zinc-200'}`;
+        }
+        if (dateInp && document.activeElement !== dateInp) {
+          dateInp.value = salesFilter === 'all' ? '' : (salesFilter === 'today' ? today : salesFilter);
+        }
+        const titleEl = document.getElementById('salesTitle');
+        if (titleEl) {
+          titleEl.textContent = salesFilter === 'all'
+            ? 'All Days Sales'
+            : (salesFilter === 'today' || salesFilter === today ? `Today's Sales (${today})` : `Sales · ${salesFilter}`);
+        }
+        const filtered = getFilteredOrders();
+        const completed = filtered.filter(s => s.status === 'Completed');
         const net = completed.reduce((s, o) => s + o.total, 0);
         const byMethod = { Cash: 0, KBZPay: 0, WavePay: 0, 'AYA Pay': 0, MMQR: 0 };
         completed.forEach(o => { byMethod[o.payMethod] = (byMethod[o.payMethod] || 0) + o.total; });
@@ -1409,11 +1462,11 @@
             <div class="text-sm font-bold font-mono-num text-[#18181b] mt-0.5">${ks(amt)}</div>
           </div>
         `).join('');
-        document.getElementById('ledgerCount').textContent = `${state.orders.length} orders`;
+        document.getElementById('ledgerCount').textContent = `${filtered.length} ${filtered.length === 1 ? 'order' : 'orders'}`;
 
         const el = document.getElementById('salesTableContainer');
-        if (!state.orders.length) {
-          el.innerHTML = `<div class="p-8 text-center text-sm text-zinc-400">No sales yet. Select items in Register to complete an order.</div>`;
+        if (!filtered.length) {
+          el.innerHTML = `<div class="p-8 text-center text-sm text-zinc-400">No orders for this day yet.</div>`;
           return;
         }
         el.innerHTML = `
@@ -1429,7 +1482,7 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-zinc-100 text-sm">
-              ${state.orders.map(o => `
+              ${filtered.map(o => `
                 <tr data-ord="${o.id}" class="cursor-pointer hover:bg-zinc-50">
                   <td class="px-4 py-3 font-mono-num font-semibold">${o.id}</td>
                   <td class="px-4 py-3 text-xs text-zinc-500">${o.ts}</td>
@@ -1446,15 +1499,15 @@
       }
 
       function exportCsv() {
-        const rows = [['Order', 'Timestamp', 'Type', 'Buyer', 'Phone', 'Status', 'Method', 'Subtotal', 'Discount', 'Tax', 'Total', 'Items'].join(',')];
-        state.orders.forEach(o => {
+        const rows = [['Order', 'Date', 'Timestamp', 'Type', 'Buyer', 'Phone', 'Status', 'Method', 'Subtotal', 'Discount', 'Tax', 'Total', 'Items'].join(',')];
+        getFilteredOrders().forEach(o => {
           const items = o.items.map(i => `${i.name} (${fmtWeight(i.grams)}) x${i.qty}`).join('; ');
-          rows.push([o.id, `"${o.ts}"`, o.priceMode, `"${o.buyerName || ''}"`, `"${o.buyerPhone || ''}"`, o.status, o.payMethod, o.subtotal, o.disc, o.tax, o.total, `"${items}"`].join(','));
+          rows.push([o.id, orderDateKey(o), `"${o.ts}"`, o.priceMode, `"${o.buyerName || ''}"`, `"${o.buyerPhone || ''}"`, o.status, o.payMethod, o.subtotal, o.disc, o.tax, o.total, `"${items}"`].join(','));
         });
         const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = `lin-let-sales-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.download = `lin-let-sales-${salesFilter === 'today' ? localDateKey() : salesFilter}.csv`;
         a.click();
         URL.revokeObjectURL(a.href);
       }
@@ -1520,6 +1573,18 @@
       document.getElementById('confirmSaleBtn').addEventListener('click', confirmSale);
       document.getElementById('voidFromReceiptBtn').addEventListener('click', voidReceipt);
       document.getElementById('printReceiptBtn').addEventListener('click', () => window.print());
+      document.getElementById('salesFilterToday').addEventListener('click', () => {
+        salesFilter = 'today';
+        renderSales();
+      });
+      document.getElementById('salesFilterAll').addEventListener('click', () => {
+        salesFilter = 'all';
+        renderSales();
+      });
+      document.getElementById('salesDateInput').addEventListener('change', (e) => {
+        salesFilter = e.target.value || 'today';
+        renderSales();
+      });
       document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
       document.getElementById('openAddModalBtn').addEventListener('click', openAddProductModal);
 
