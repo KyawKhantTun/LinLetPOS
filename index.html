@@ -222,39 +222,40 @@
     </section>
 
     <!-- ==================== STOCK VIEW ==================== -->
-    <section id="view-stock" class="hidden p-4 sm:p-6 pb-24 md:pb-8 space-y-5">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 class="text-xl font-bold text-[#18181b]">Inventory</h2>
-          <p class="text-sm text-zinc-500">Shared bulk stock (kg/g) per product with Retail &amp; Wholesale pack pricing.</p>
+    <section id="view-stock" class="hidden p-3 sm:p-6 pb-24 md:pb-8 space-y-3 sm:space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h2 class="text-lg sm:text-xl font-bold text-[#18181b] leading-tight">Inventory</h2>
+          <p class="text-xs sm:text-sm text-zinc-500 truncate">Shared bulk stock (kg/g) per item</p>
         </div>
         <button
           type="button"
           id="openAddModalBtn"
-          class="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-[#9b2335] hover:bg-[#7a1b29] text-white text-sm font-semibold shadow-sm transition-colors"
+          class="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#9b2335] hover:bg-[#7a1b29] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors shrink-0"
         >
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          <span>Add Product</span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          <span>Add</span>
         </button>
       </div>
 
-      <div id="stockSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+      <div id="stockSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3"></div>
 
-      <div class="bg-white rounded-2xl border border-zinc-200 overflow-hidden shadow-sm">
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left">
-            <thead class="bg-zinc-50 border-b border-zinc-200 text-xs uppercase tracking-wider text-zinc-500">
-              <tr>
-                <th class="px-4 py-3 font-semibold">Product</th>
-                <th class="px-4 py-3 font-semibold">Category</th>
-                <th class="px-4 py-3 font-semibold">Pack Sizes</th>
-                <th class="px-4 py-3 font-semibold">Bulk Stock</th>
-                <th class="px-4 py-3 font-semibold text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="stockTableBody" class="divide-y divide-zinc-100"></tbody>
-          </table>
-        </div>
+      <!-- Mobile elder-friendly compact cards (zero horizontal scrolling) -->
+      <div id="stockCardList" class="md:hidden space-y-2.5"></div>
+
+      <!-- Desktop table -->
+      <div class="hidden md:block bg-white rounded-2xl border border-zinc-200 overflow-hidden shadow-sm">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-zinc-50 border-b border-zinc-200 text-xs uppercase tracking-wider text-zinc-500">
+            <tr>
+              <th class="px-4 py-3 font-semibold">Product</th>
+              <th class="px-4 py-3 font-semibold">Pack Sizes</th>
+              <th class="px-4 py-3 font-semibold">Bulk Stock</th>
+              <th class="px-4 py-3 font-semibold text-right">Restock &amp; Edit</th>
+            </tr>
+          </thead>
+          <tbody id="stockTableBody" class="divide-y divide-zinc-100"></tbody>
+        </table>
       </div>
     </section>
 
@@ -1045,60 +1046,125 @@
         const lowCount = state.products.filter(p => p.stockGrams <= p.reorderGrams).length;
         const sizeCount = state.products.reduce((s, p) => s + getVisibleVariants(p).length, 0);
         document.getElementById('stockSummary').innerHTML = `
-          <div class="bg-white rounded-xl border border-zinc-200 p-3.5">
-            <div class="text-xs text-zinc-500">Products</div>
-            <div class="text-2xl font-bold font-mono-num text-[#18181b] mt-0.5">${state.products.length}</div>
+          <div class="bg-white rounded-xl border border-zinc-200 px-3 py-2 sm:p-3.5">
+            <div class="text-[11px] text-zinc-500">Products</div>
+            <div class="text-lg sm:text-2xl font-bold font-mono-num text-[#18181b]">${state.products.length}</div>
           </div>
-          <div class="bg-white rounded-xl border border-zinc-200 p-3.5">
-            <div class="text-xs text-zinc-500">Total Bulk Weight</div>
-            <div class="text-2xl font-bold font-mono-num text-[#18181b] mt-0.5">${fmtWeight(totalGrams)}</div>
+          <div class="bg-white rounded-xl border border-zinc-200 px-3 py-2 sm:p-3.5">
+            <div class="text-[11px] text-zinc-500">Bulk Total</div>
+            <div class="text-lg sm:text-2xl font-bold font-mono-num text-[#18181b]">${fmtWeight(totalGrams)}</div>
           </div>
-          <div class="bg-white rounded-xl border border-zinc-200 p-3.5">
-            <div class="text-xs text-zinc-500">Active Pack Sizes</div>
-            <div class="text-2xl font-bold font-mono-num text-[#18181b] mt-0.5">${sizeCount}</div>
+          <div class="bg-white rounded-xl border border-zinc-200 px-3 py-2 sm:p-3.5">
+            <div class="text-[11px] text-zinc-500">Pack Sizes</div>
+            <div class="text-lg sm:text-2xl font-bold font-mono-num text-[#18181b]">${sizeCount}</div>
           </div>
-          <div class="bg-white rounded-xl border border-zinc-200 p-3.5">
-            <div class="text-xs text-zinc-500">Low Bulk Stock</div>
-            <div class="text-2xl font-bold font-mono-num ${lowCount ? 'text-[#9b2335]' : 'text-zinc-700'} mt-0.5">${lowCount}</div>
+          <div class="bg-white rounded-xl border border-zinc-200 px-3 py-2 sm:p-3.5">
+            <div class="text-[11px] text-zinc-500">Low Stock</div>
+            <div class="text-lg sm:text-2xl font-bold font-mono-num ${lowCount ? 'text-[#9b2335]' : 'text-zinc-700'}">${lowCount}</div>
           </div>
         `;
 
+        // Mobile cards: zero horizontal scroll, clear readable font, single-line pills
+        const cardList = document.getElementById('stockCardList');
+        if (cardList) {
+          cardList.innerHTML = state.products.map(p => {
+            const low = p.stockGrams <= p.reorderGrams;
+            const pills = getVisibleVariants(p).map(v =>
+              `<span class="whitespace-nowrap px-2 py-0.5 rounded-md border text-[11px] font-semibold font-mono-num ${badgeStyle(v.grams)}">${fmtWeight(v.grams)} · ${fmtPackPrice(v).replace(' Ks', '')}</span>`
+            ).join('');
+            return `
+              <div class="bg-white rounded-2xl border ${low ? 'border-[#ebc8cd]' : 'border-zinc-200'} p-3 shadow-sm space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    ${renderProductIcon(p, "w-10 h-10")}
+                    <div class="min-w-0">
+                      <div class="font-bold text-sm text-[#18181b] truncate">${p.name}</div>
+                      ${p.nameMm ? `<div class="text-xs text-zinc-500 truncate">${p.nameMm}</div>` : ''}
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="px-2.5 py-1 rounded-lg text-sm font-bold font-mono-num ${low ? 'bg-[#fdf2f3] text-[#9b2335] border border-[#ebc8cd]' : 'bg-zinc-100 text-[#18181b]'}">${fmtWeight(p.stockGrams)}</span>
+                    <button type="button" data-edit="${p.id}" class="h-8 px-2.5 rounded-lg text-xs font-semibold border border-[#ebc8cd] bg-[#fdf2f3] text-[#9b2335]">Edit</button>
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-1">${pills}</div>
+                <div class="flex items-center gap-1.5 pt-2 border-t border-zinc-100">
+                  <button type="button" data-restock-id="${p.id}" data-kg="1" class="h-9 px-3 rounded-xl text-xs font-bold border border-zinc-200 bg-zinc-50 text-[#18181b] active:bg-zinc-200">+1kg</button>
+                  <button type="button" data-restock-id="${p.id}" data-kg="5" class="h-9 px-3 rounded-xl text-xs font-bold border border-zinc-200 bg-zinc-50 text-[#18181b] active:bg-zinc-200">+5kg</button>
+                  <div class="flex items-center gap-1 ml-auto">
+                    <input type="number" inputmode="decimal" step="0.1" min="0" data-custom-kg="${p.id}" placeholder="kg" class="no-spin w-16 h-9 px-2 rounded-xl border border-zinc-300 bg-white text-center text-xs font-mono-num focus:outline-none focus:border-[#9b2335]" />
+                    <button type="button" data-custom-add="${p.id}" class="h-9 px-3 rounded-xl text-xs font-bold bg-[#18181b] text-white active:bg-zinc-700">Add</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Desktop table: clean single-line pills + +1kg / +5kg / custom kg
         document.getElementById('stockTableBody').innerHTML = state.products.map(p => {
           const low = p.stockGrams <= p.reorderGrams;
           const tags = getVisibleVariants(p).map(v =>
-            `<span class="px-1.5 py-0.5 rounded border text-[10px] font-bold font-mono-num ${badgeStyle(v.grams)}">${fmtWeight(v.grams)} · ${fmtPackPrice(v)}</span>`
+            `<span class="whitespace-nowrap px-2 py-0.5 rounded-md border text-[11px] font-semibold font-mono-num ${badgeStyle(v.grams)}">${fmtWeight(v.grams)} · ${fmtPackPrice(v)}</span>`
           ).join('');
           return `
             <tr class="hover:bg-zinc-50/70">
-              <td class="px-4 py-3">
+              <td class="px-4 py-2.5">
                 <div class="flex items-center gap-2.5">
-                  ${renderProductIcon(p, "w-10 h-10")}
+                  ${renderProductIcon(p, "w-9 h-9")}
                   <div class="min-w-0">
-                    <div class="font-semibold text-sm text-[#18181b]">${p.name}</div>
-                    ${p.nameMm ? `<div class="text-xs text-zinc-500">${p.nameMm}</div>` : ''}
+                    <div class="font-semibold text-sm text-[#18181b] whitespace-nowrap">${p.name}</div>
+                    ${p.nameMm ? `<div class="text-xs text-zinc-500 whitespace-nowrap">${p.nameMm}</div>` : ''}
                   </div>
                 </div>
               </td>
-              <td class="px-4 py-3 text-xs text-zinc-600">${p.category}</td>
-              <td class="px-4 py-3"><div class="flex flex-wrap gap-1">${tags}</div></td>
-              <td class="px-4 py-3 font-mono-num text-sm font-semibold ${low ? 'text-[#9b2335]' : 'text-[#18181b]'}">${fmtWeight(p.stockGrams)}${low ? ' <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#fdf2f3] text-[#9b2335] border border-[#ebc8cd] ml-1">Low</span>' : ''}</td>
-              <td class="px-4 py-3 text-right whitespace-nowrap">
-                <button type="button" data-restock="${p.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-zinc-200 bg-white hover:bg-zinc-50 mr-1">+5kg</button>
-                <button type="button" data-edit="${p.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-[#ebc8cd] bg-[#fdf2f3] text-[#9b2335] hover:bg-[#f9e3e6]">Edit</button>
+              <td class="px-4 py-2.5"><div class="flex flex-wrap gap-1">${tags}</div></td>
+              <td class="px-4 py-2.5 font-mono-num text-sm font-bold whitespace-nowrap ${low ? 'text-[#9b2335]' : 'text-[#18181b]'}">${fmtWeight(p.stockGrams)}${low ? ' <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#fdf2f3] text-[#9b2335] border border-[#ebc8cd] ml-1">Low</span>' : ''}</td>
+              <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5">
+                  <button type="button" data-restock-id="${p.id}" data-kg="1" class="h-8 px-2.5 rounded-lg text-xs font-semibold border border-zinc-200 bg-white hover:bg-zinc-50">+1kg</button>
+                  <button type="button" data-restock-id="${p.id}" data-kg="5" class="h-8 px-2.5 rounded-lg text-xs font-semibold border border-zinc-200 bg-white hover:bg-zinc-50">+5kg</button>
+                  <input type="number" inputmode="decimal" step="0.1" min="0" data-custom-kg-desk="${p.id}" placeholder="kg" class="no-spin w-14 h-8 px-1.5 rounded-lg border border-zinc-300 bg-white text-center text-xs font-mono-num focus:outline-none focus:border-[#9b2335]" />
+                  <button type="button" data-custom-add-desk="${p.id}" class="h-8 px-2.5 rounded-lg text-xs font-semibold bg-[#18181b] text-white hover:bg-zinc-800">Add</button>
+                  <button type="button" data-edit="${p.id}" class="h-8 px-2.5 rounded-lg text-xs font-semibold border border-[#ebc8cd] bg-[#fdf2f3] text-[#9b2335] hover:bg-[#f9e3e6]">Edit</button>
+                </div>
               </td>
             </tr>
           `;
         }).join('');
 
-        document.querySelectorAll('[data-restock]').forEach(btn => btn.addEventListener('click', () => {
-          const p = state.products.find(x => x.id === btn.dataset.restock);
-          if (!p) return;
-          p.stockGrams += 5000;
+        // Wire +1kg / +5kg quick buttons
+        document.querySelectorAll('[data-restock-id]').forEach(btn => btn.addEventListener('click', () => {
+          const p = state.products.find(x => x.id === btn.dataset.restockId);
+          const kg = Number(btn.dataset.kg) || 0;
+          if (!p || kg <= 0) return;
+          p.stockGrams += Math.round(kg * 1000);
           save();
           renderStock();
           renderProducts();
-          toast(`Added 5kg to ${p.name}`);
+          toast(`Added ${kg}kg to ${p.name}`);
         }));
+
+        // Wire custom kg inputs (mobile & desktop)
+        const wireCustomAdd = (btnAttr, inputAttr) => {
+          document.querySelectorAll(`[${btnAttr}]`).forEach(btn => btn.addEventListener('click', () => {
+            const id = btn.getAttribute(btnAttr);
+            const inp = document.querySelector(`[${inputAttr}="${id}"]`);
+            const kg = parseFloat(inp ? inp.value : '');
+            const p = state.products.find(x => x.id === id);
+            if (!p || !Number.isFinite(kg) || kg <= 0) {
+              toast('Enter kg amount first');
+              return;
+            }
+            p.stockGrams += Math.round(kg * 1000);
+            save();
+            renderStock();
+            renderProducts();
+            toast(`Added ${kg}kg to ${p.name}`);
+          }));
+        };
+        wireCustomAdd('data-custom-add', 'data-custom-kg');
+        wireCustomAdd('data-custom-add-desk', 'data-custom-kg-desk');
 
         document.querySelectorAll('[data-edit]').forEach(btn => btn.addEventListener('click', () => {
           openEditProductModal(btn.dataset.edit);
