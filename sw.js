@@ -1,5 +1,5 @@
-const CACHE = 'lin-let-pos-v1';
-const CORE = ['./', './index.html', './icon.png', './manifest.json'];
+const CACHE = 'lin-let-pos-v2';
+const CORE = ['./', './index.html', './icon-192.png', './icon.png', './manifest.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)));
