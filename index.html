@@ -931,10 +931,10 @@
           toast('Not enough bulk stock');
           return;
         }
-        const unitPrice = getVariantPrice(chosen);
+        const priceKs = getVariantPrice(chosen);
         const existing = state.cart.find(c => c.productId === p.id && c.grams === chosen.grams);
-        if (existing) { existing.qty += pickerQty; existing.priceKs = unitPrice; }
-        else state.cart.push({ productId: p.id, grams: chosen.grams, priceKs: unitPrice, qty: pickerQty });
+        if (existing) { existing.qty += pickerQty; existing.priceKs = priceKs; }
+        else state.cart.push({ productId: p.id, grams: chosen.grams, priceKs: priceKs, qty: pickerQty });
         close('sizeModal');
         renderProducts();
         renderCart();
@@ -1342,7 +1342,7 @@
               <div class="font-medium text-[#18181b]">${it.name} (${fmtWeight(it.grams)}) × ${it.qty}</div>
               ${it.nameMm ? `<div class="text-[11px] text-zinc-500">${it.nameMm}</div>` : ''}
             </div>
-            <div class="font-mono-num whitespace-nowrap">${ks(it.unitPrice * it.qty)}</div>
+            <div class="font-mono-num whitespace-nowrap">${ks(it.priceKs * it.qty)}</div>
           </div>
         `).join('');
         document.getElementById('receiptPrintArea').innerHTML = `
@@ -1472,7 +1472,7 @@
         state.cart.forEach(item => {
           const p = state.products.find(x => x.id === item.productId);
           const v = p ? p.variants.find(vr => vr.grams === item.grams) : null;
-          if (v) item.unitPrice = getVariantPrice(v, state.priceMode);
+          if (v) item.priceKs = getVariantPrice(v, state.priceMode);
         });
         save();
         renderPriceMode();
@@ -1565,13 +1565,13 @@
           toast('Not enough bulk stock');
           return;
         }
-        const unitPrice = getVariantPrice(chosen);
+        const priceKs = getVariantPrice(chosen);
         const existing = state.cart.find(c => c.productId === p.id && c.grams === pickerGrams);
         if (existing) {
           existing.qty += pickerQty;
-          existing.unitPrice = unitPrice;
+          existing.priceKs = priceKs;
         } else {
-          state.cart.push({ productId: p.id, name: p.name, nameMm: p.nameMm || '', grams: pickerGrams, qty: pickerQty, unitPrice });
+          state.cart.push({ productId: p.id, name: p.name, nameMm: p.nameMm || '', grams: pickerGrams, qty: pickerQty, priceKs });
         }
         close('sizeModal');
         renderProducts();

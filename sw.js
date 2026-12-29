@@ -1,4 +1,4 @@
-const CACHE = 'lin-let-pos-v6';
+const CACHE = 'lin-let-pos-v7';
 const CORE = ['./', './index.html', './icon-192.png', './icon.png', './manifest.json'];
 
 self.addEventListener('install', (e) => {
